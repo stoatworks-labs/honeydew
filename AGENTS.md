@@ -9,6 +9,14 @@ which changed in place four times while the build ran (the traffic light, the
 rest of the blue-bottle family, chemoconvection, the chemical chameleon). The
 briefs are `BRIEF.md` and `BRIEF-ADDENDUM.md` beside it.
 
+Public at github.com/stoatworks-labs/honeydew, released at **v0.1.0** on
+2026-10-04 and **v0.1.1** on 2026-10-05. **v0.1.2** adds twelve Arena-native
+presets (below) and the fixes under "Resolume's habits, found for v0.1.2" in the
+traps. On macOS Resolume has only driven it through its REST API (Arena 7.29: both
+plugins harvested, the presets listed, recalled and drawn as stills), the first
+time either plugin had been in Resolume on macOS; v0.1.2 on Windows:
+WINDOWS_PENDING.
+
 ## The one idea
 
 **A thin layer of real reagents in a dish on a lightbox.** Every reaction is a
@@ -33,6 +41,15 @@ bottle's fade against the well-mixed model, and the chameleon's chain.
 
 ## How a frame goes
 
+0. **A repeat?** (`isRepeat`, from 0.1.2): Resolume draws each instant two or
+   more times (the preview, the output, the thumbnails), SetTime restating the
+   same time. A draw whose host time moved by less than `kRepeatSeconds`
+   (0.0005 s, in the host's unit once voted, raw until then) and not backwards is
+   a repeat, for up to `kMaxRepeats` (8) in a row; past that the host clock has
+   stopped and every call counts again (stepping by nothing). A repeat runs only
+   step 4's button reading (presses are noted, acted on at the next real frame)
+   and recomposites the last dish onto this draw's target (step 10): no time,
+   transport, audio, Clock Sync, drops, chemistry or readback.
 1. **Time** (`Honeydew.cpp`, `Clock.h`): the host's elapsed time, frame to
    frame, in double (the unit voted against the wall clock: conway's and
    rosette's code); a jump (backwards, or over 1 s) passes no time. Chemical
@@ -41,18 +58,23 @@ bottle's fade against the well-mixed model, and the chameleon's chain.
    seconds to the next beat or bar; with no host transport the plugin runs its
    own phase at the last BPM it saw (120 at first).
 3. **Audio**: an onset (primed: the first frame after a trigger fires nothing)
-   is a Drop (Audio Drops) or a Shake (Audio Shakes).
+   is a Drop (Audio Drops) or a Shake (Audio Shakes). A frame that passes no
+   time moves no envelope; only the very first frame may snap (0.1.2).
 4. **Presses and the sync**: Reset reseeds; Drop, Break Wave and Shake are
    events; Clock Sync holds a quarter of the period after a transition, then
    sizes (the clock, the dye family) or times (the chameleon) the next dose so
-   the transition lands on the next beat or bar.
+   the transition lands on the next beat or bar. A frame that passes no time (the
+   clock's hand-over, a jump, a stopped clock) leaves the sync as it is: only
+   Clock Sync = Off clears a held dose (from 0.1.2; before, any dt of 0 did).
 5. **The grid**: columns from Detail (128/256/512/1024), rows from the raster's
    ASPECT, never its size. The cell is Dish Width / columns, in mm. A changed
    shape resamples the state before any pass binds.
 6. **Seed**: both state textures are written from the reaction's `FreshState`
    with a 2% hash noise; BZ gets its pacemaker sites (one per 24×24-cell block
    with probability 0.3, radius 2.5 cells); the Over with Seed From Clip
-   excites the bright parts of the clip.
+   excites the bright parts of the clip. The clip is premultiplied, so its
+   light is the luma of its rgb as it comes (seed, step B's light and the
+   Brightest thumbnail alike), never × alpha again (0.1.2).
 7. **Steps**: `ChemicalClock::Plan` splits the frame's chemical time into
    substeps from the diffusion bound (dt ≤ 0.2 h²/D_max) and the reaction's
    own limit, capped at 96 a frame (the rest is dropped, never banked, and
@@ -66,7 +88,12 @@ bottle's fade against the well-mixed model, and the chameleon's chain.
    (`BrEngine`): ten species, 32 columns, worker threads, uploaded as the
    state.
 8. **Reductions**: a column pass and a total pass give the dish means the
-   sync needs.
+   sync needs. From 0.1.2 they are read back to the CPU (`readMean`, two 1x1
+   `glGetTexImage`s) only while Clock Sync is on for a reaction it acts on (the
+   clock, the dye family, the chameleon), because a readback makes the host's
+   thread wait for the GPU; `MeanState()` reads them on demand for the harness
+   and the demo. The Over's Brightest thumbnail is read back only for a drop that
+   needs it.
 9. **Colour**: per pixel, the species' concentrations from the nearest cell
    (hand bilinear), the iodine speciation and the starch's Langmuir binding,
    the absorbance Σ εᵢ(λ)cᵢ, `T = exp( −ln10 · A · depth )` at 41 wavelengths,
@@ -177,7 +204,15 @@ between texels.
   H₂O₂ relaxes to the feed and the switch time is found by bisection. The dye
   family's shake is sized by bisection over the well-mixed model, retrying up
   to three boundaries if the fade cannot land on the next one; if none lands
-  it gives a full shake and logs it.
+  it gives a full shake and logs it. Only Clock Sync = Off clears a held dose
+  (0.1.2; the traps say why).
+- **Light Coupling keeps its 0..1 range** although Ru(bpy)₃ BZ's useful range is
+  about 0 to 0.03: from 0.05 up, the default 0.5 included, a mid-grey clip stops
+  the waves everywhere. Documented, not remapped (0.1.2): a remap would change
+  what every saved value means. The Light-Bent Waves preset sits at 0.010.
+- **Auto Drop counts chemical minutes** (`covered × autoRate / 60`), so Time-lapse
+  multiplies it: at the default 30× the slider's bottom (1 a minute) is a drop
+  every 2 s of real time.
 - **The `--names` check covers the GLSL's #defines**: the 70 constants the
   shaders use for reactions, species and parameter slots are checked against
   the C++ enums, so a reordered enum cannot silently point a shader at the
@@ -353,19 +388,108 @@ timestamp. Commit as you go.
 Carried from the fleet and respected here: `SetTextParameter` returns
 `FF_SUCCESS` for About; an OBJECT library with file-scope registrations;
 `SetBeatInfo` for the transport; an option reads back 0..1 whatever its count
-(map by index); `FF_TYPE_INTEGER` for Seed; allocate before binding; scoped
-bindings cleared to 0 and `unbindTextureUnits`; GL state captured and
-restored including the colour mask and the draw buffer; names within 16 bytes
+(map by index); `FF_TYPE_INTEGER` for Seed (0 to 9999); allocate before binding;
+scoped bindings cleared to 0 and `unbindTextureUnits`; GL state captured and
+restored including the colour mask and the draw buffer, and from 0.1.2 the
+host's program, the 2-D texture on units 0-3, the draw and read framebuffers,
+the pixel pack and unpack buffers and alignments, with `ScopedGLState` guarding
+InitGL and DeInitGL as well as ProcessOpenGL (the passes run on unit 0 with no
+pixel buffer bound and alignment 4); names within 16 bytes
 and unique as Arena addresses them, none with a `/`; no `M_PI`, `<cmath>`
 included; `packed`, `smooth`, `sample`, `noise1..4` and the 4.10 reserved
 list never identifiers; integer hashing (PCG) only; the clock-unit vote and
-double time; primed onsets; `far`/`near` avoided.
+double time; primed onsets; `far`/`near` avoided; from 0.1.2 the fleet's repeat
+guard (`kRepeatSeconds` 0.0005, `kMaxRepeats` 8, a stopped clock counting every
+call again), not a variant, and the log folder made by mkdir(2), never a shell.
+
+### Resolume's habits, found for v0.1.2
+
+Each was a real defect, and each has a check that fails on v0.1.1's code (the
+old-against-new table is in the code commit, dd02f69).
+
+**Clock Sync used "no time passed" to mean "off".** The sync branch ran only on
+a frame with `hostDt > 0`, and its `else` threw the held dose away. Every repeat
+draw passes no time, so under Resolume's double draw the held dose was cleared
+between every pair of real frames and the clock, the traffic light, the blue
+bottle and the valentine never dosed: `--repeats` counts 14 doses drawn once and
+0 drawn three times on the old code (the blue bottle on the bar, 3 and 0), and
+`--sync --repeat 3` failed 12 of its 16 checks. Only Clock Sync = Off clears a
+dose now. **A "nothing happened this frame" signal must never double as a
+mode switch.**
+
+**A dt of 0 applied a whole release to the audio follower** (compander's bug,
+here too). `coefficient()` returned 1 (snap to the target) for any dt of 0, so
+each repeat draw dropped the held kick to nothing, the peak to the level and the
+flux floor to the repeat's zero flux, and then every rise in the music cleared
+the floor: 25 onsets in ten seconds of `--music` analysed once, 115 analysed
+three times an instant (`--follower`); the Over's Audio Drops 17 against 68 in
+`--repeats`. A dt of 0 now moves nothing; only the very first frame may snap.
+Refractory never counts a negative dt.
+
+**The repeat guard is the fleet's, and goes first.** `isRepeat()` sits before the
+clock, the transport, the audio and every pass; on a repeat only the button
+edges are read (so a press and release between two real frames is not lost) and
+the last dish is recomposited. The chemistry was already stepped by elapsed time,
+so it was the per-draw side effects (Clock Sync, the follower, the readbacks)
+that broke. `--repeats`' stopped-clock case holds the `kMaxRepeats` hand-back: 20
+draws at one time are 8 repeats, then calls count again (0 on the old code).
+
+**A per-frame `glGetTexImage` shows up as the host's wait, not as GPU time.**
+`readMean()` read the dish back every frame (and every repeat draw), so
+Resolume's thread waited for the GPU to finish everything queued before it, its
+own work included: `--bench`'s new "returns in" column read 0.66 ms of 0.99
+(BZ 256, 720p) and, at `--repeat 2` with BZ 1024, 13.33 of 16.46 ms. It now reads
+only while Clock Sync acts on the reaction: 0.11 of 0.60 ms, and 0.26 of 2.09 at
+`--repeat 2`. The glFinish-bracketed median counts the wait as frame time and
+cannot tell it from GPU work; "returns in" can.
+
+**InitGL and DeInitGL were not guarded, and the frame put 0 back, not the
+host's.** InitGL's quad and table uploads left the host's vertex array, array
+buffer and the texture on its active unit at 0 (filament's, wetplate's, toner's
+and fax's leak); every frame left no program and units 0-3 empty. `--state` now
+plays a host with its own VAO, array buffer, program, textures on six units (the
+sixth active), framebuffer and pack/unpack alignments through InitGL, three
+frames and DeInitGL, and compares by name.
+
+**A host at unpack alignment 8 shears the Over's spectral tables.** Their rows
+are 164 bytes (41 samples × 4 bytes), not a multiple of 8, so an upload at the
+host's alignment of 8 skewed every row and the Over's colours moved by 4.3e-3.
+The passes now set alignment 4 (and unbind any pixel buffer, which would
+otherwise turn a `glTexImage2D` from a null pointer into a read of the host's
+buffer) and put the host's back. `--state` renders at 4 and at 8: 0 apart.
+
+**The Over's clip is premultiplied, and was multiplied by alpha again.** The
+seed (Seed From Clip), step B's light (Light Coupling) and the Brightest
+thumbnail took `luma × alpha`, so a half-covered edge gave a quarter of its
+light. `--alpha` holds an opaque 0.6 grey and a white at 60% coverage to the same
+floats (the seed, a Ru(bpy)₃ dish's bromide) and puts a Brightest drop on a 70%
+white over an opaque 0.5 grey (column 38 of 64; column 0 before). Opaque clips
+are unchanged.
+
+**`std::system( "mkdir -p '…'" )` broke on a quote** and forked a shell from
+inside the host. `createDirectories` now calls mkdir(2) per component. The log
+folder was never made by the constructor (InitGL calls `diag::init`), but inside
+Resolume the first constructor also runs the preset installer, whose logger
+(`presetLog`) calls `diag::init` itself so its line is not lost: do not write
+that the constructor touches no disk. Outside Resolume the installer does
+nothing, and `--diag` times the first constructors at 7-27 µs with no folder
+made.
+
+**`--repeats` is GPU-only.** On Apple's software renderer its two Over
+scenarios fail: the once-drawn and thrice-drawn rigs are two contexts, which
+that renderer gives different floats (the trap above), while every counter
+(doses, onsets, drops, chemical time, substeps, repeats, readbacks) matches.
+verify.sh runs it on the GPU and `--alpha` on both.
 
 ## Would this hold on another rasteriser, at another raster?
 
 Every check runs at 1280x720 and at 320x180 on this Mac's GPU, and the cheap
 state-reading set at 320x180 on Apple's software renderer (`verify.sh`). CI
-runs only `--offline` and glslc: a macOS runner has no accelerated GL. The
+runs only `--offline` and glslc: a macOS runner has no accelerated GL. From
+0.1.2 `--offline` takes in `--follower` and its negative control (the set is
+hdtest's), but none of the other new checks: `--repeats`, `--alpha`, `--diag`,
+the new `--state`, verify.sh's "Repeat draws" step and its "Arena presets" step
+run only in verify.sh. The
 grid follows Detail and the aspect, never the raster, so a raster change
 changes only the composite's sampling; every chemical number below is the
 same at both rasters to the digit printed.
@@ -389,8 +513,14 @@ same at both rasters to the digit printed.
 | `--units` | 0.00078 mm/s within an equal-cell group; the 0.2/0.1 mm ratio within 0.05 of the 1-D line's | the cell is the only length; a cell of front-finding over the interval | two rasters, two Dish Widths, three Details |
 | `--excitable` | both cores of the pair followed through ≥ 95% of 160 samples (a core found within 10 cells of where it last was), no sample without a singularity, ≥ 6 of 8 probes swept with a spread ≤ 2 s + 10%; at the default a pair in < 50% of samples | integer winding numbers; cores meander a few cells in 2 s (3.2 measured) | the plugin's own grid (256x144 at both rasters) |
 | `--freshstir` | two rises of the dish-mean catalyst through half the model's peak in 300 s, the first within 60 s | the ODE from the same kick peaks at 15 s; the period is 101 s | the user's clock, 0.5 chemical s a frame, both rasters |
-| `--timebase` | dt within 1e-9 s at 499,000,000 ms; the cap counted exactly | double time; integer substep counts | raster-free |
-| `--resize`, `--prime`, `--state` | exact | the state copies, the counts, the GL state | `--resize` crosses 1280x720 ↔ 320x180 ↔ 960x720 |
+| `--timebase` | dt within 1e-9 s at 499,000,000 ms; the cap counted exactly; from 0.1.2 the wall-to-host hand-over passes 0 to a frame of host time | double time; integer substep counts; a step across the two clocks would be the host's whole origin | raster-free |
+| `--resize`, `--prime` | exact | the state copies, the counts | `--resize` crosses 1280x720 ↔ 320x180 ↔ 960x720 |
+| `--state` | exact, by name, after InitGL, after each of three frames and after DeInitGL: a host's program, VAO, array buffer, textures on six units (the sixth active), framebuffer, viewport, draw buffer, blend, scissor, clear colour, colour mask, pack 2 / unpack 8 alignments; the picture at unpack alignment 8 within 1e-5 of 4's | state restoration is API, not arithmetic; the alignment changes only how the tables upload | 320x180, both rasterisers |
+| `--follower` (0.1.2) | ten seconds of `--music` analysed once and three times an instant: equal onsets (18 to 30, 25 measured), kick and level differing by exactly 0 | a dt of 0 must move nothing | CPU |
+| `--repeats` (0.1.2) | four scenarios drawn once and three times an instant: pictures and both state textures identical, doses, onsets, drops, chemical time and substeps equal, the doses or drops happened (≥ 2), repeats counted exactly, readbacks one a frame where the sync reads and 0 elsewhere; a stopped clock: 8 of 20 draws repeats, 0 chemical s, the next dt 1/60 within 1e-12 | the guard is on host time, not pixels | both rasters, the GPU only (the traps) |
+| `--alpha` (0.1.2) | the seed's oxygen and a Ru(bpy)₃ dish's HBrO₂ and bromide equal float for float under an opaque 0.6 grey and a 60% white; the band transparent; a Brightest drop in the right half | mirror cells see equal light; at most 10 substeps so neither the band nor the wall reaches them | both rasters, both rasterisers |
+| `--diag` (0.1.2) | the first constructor of each plugin under 1000 µs, no folder made; InitGL makes it through a path with a quote and a space, and the first lines land in it | a shell's fork and exec is milliseconds; the parameter table is µs | no raster; run alone (the log is process-wide) |
+| Repeat draws (verify.sh, 0.1.2) | three renders at 320x180, once and at `--repeat 3`: byte for byte; `--sync`, `--prime`, `--timebase` pass at `--repeat 3` | each check's own tolerance, unchanged | 320x180 for the renders; each check's own rasters |
 
 **What would move on another GPU**: ROS2's `inverse( mat3 )` in float. The
 Oregonator's Jacobian is well conditioned at these parameters (the bound is
@@ -407,7 +537,8 @@ plugin where the model is the plugin's, so the shipped shader computes the
 wrong thing — and requires the check to fail. Every physics check also
 requires the measured thing to have happened (a wave reached the far third,
 the snap occurred, the fade occurred, the rings formed), so a check cannot
-pass on a dead dish. All 23 are detected at 320x180:
+pass on a dead dish. All 25 are detected at 320x180 (23 before 0.1.2; `--follower`'s
+is offline, so CI's `--offline` runs it too):
 
 | check | the wrong model |
 | --- | --- |
@@ -433,6 +564,8 @@ pass on a dead dish. All 23 are detected at 320x180:
 | `--turing` | the inhibitor diffusing as slowly as the activator |
 | `--excitable` | the Break Wave never pressed (a ring, not a pair); the default Excitability behaving as the excitable setting |
 | `--freshstir` | the fresh dish seeded exactly on the rest state, as 0.1.0 did |
+| `--follower` (0.1.2) | a dt of 0 snaps every envelope, as the analyser did before the fix |
+| `--repeats` (0.1.2) | no repeat guard: every draw of an instant runs the frame again |
 
 **A cue held from frame 0 pressed the button at frame 0.** The fleet's
 `valueAt` holds a track's first key before its frame, which is right for a
@@ -551,8 +684,11 @@ port of it**:
   (GL_PROGRAM_POINT_SIZE is not in WebGL2) and glTexImage2D/glGetTexImage
   (WebGL2 has no glGetTexImage: the sizes are recorded at allocation and
   readMean's two 1x1 totals and brightestCell's 32x18 thumb are read through a
-  READ framebuffer, leaving the plugin's draw binding alone). `demo/plugin.js`
-  is the panel, the units, the presets and the status line.
+  READ framebuffer, leaving the plugin's draw binding alone). From 0.1.2 the
+  plugin calls readMean itself only while Clock Sync is on for a reaction it acts
+  on; the page's status line (every 250 ms) asks `MeanState()`, which reads the
+  means back on demand. `demo/plugin.js` is the panel, the units, the presets and
+  the status line.
 - **Checked by `demo/tools/check_shaders.py`**: shaders.js (13 pieces, kVersion
   and the ASSEMBLY table) character for character against Shaders.cpp, every
   `R"(` literal listed and every piece assembled into some program, and the
@@ -562,10 +698,18 @@ port of it**:
   s.y` -> `+ s.x * s.y` in the copy fails it; a line appended to glue.cpp fails
   it. `deploy.yml` runs it before every deploy, so a push that changes source/
   without rebuilding goes red instead of shipping a page that claims to run code
-  it does not. **tools/verify.sh does not run it yet** (tools/ was outside the
-  demo's remit): polyhedral's "Demo" step is the one to add. **After any change
-  under source/, run `demo/tools/build-wasm.sh`** (emscripten) and commit the
-  outputs.
+  it does not. tools/verify.sh runs it too, in its "Demo" step (added
+  2026-10-04, 7cc362a, after this section first said it did not). **After any
+  change under source/, run `demo/tools/build-wasm.sh`** (emscripten) and commit
+  the outputs.
+- **The preset installer is not in the wasm** (0.1.2): build-wasm.sh compiles
+  `demo/wasm/arena_presets_stub.cpp` in its place, and check_shaders.py does not
+  ask for `source/ArenaPresets.cpp` as an input. The page keeps its own presets
+  (Resolume's menu is not a control). Playing, it draws each frame once at a new
+  time. Paused, it redraws at the same time when a control moves, and by the code
+  those draws are repeats: nothing steps, and a press waits for the next real
+  frame (Play or Step) unless more than `kMaxRepeats` redraws come first. Not
+  tried on the page.
 - **Compared with the plugin, once, on this Mac** (Chrome, ANGLE on Metal,
   against hdtest on the GPU and the references in double): the Oregonator's
   mean-z period in an eddy-stirred dish (Stir 0.5) over 11 cycles 100.61 s
@@ -646,6 +790,66 @@ found these, recorded here rather than worked around:
 plugin's own fallback transport (120 BPM from the take's first frame); the
 video's caption says so.
 
+## Arena-native presets (v0.1.2)
+
+Twelve presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`). SW Honeydew
+(Sources): Petri Dish Waves, Spiral Waves, Stirred Beaker, Iodine Clock on the
+Beat, Blue Bottle on the Bar, Turing Spots. SW Honeydew Over (Video Effects):
+Waves over the Clip, Spirals over the Clip, Light-Bent Waves, Turing Filter,
+Iodine Flash on the Beat, Blue Bottle Tint on the Bar. Every one sets every
+control not in `keep` from a common base, the defaults (Ferroin, Flow, the four
+recipe sliders at 1×, Excitability 0.243 = f 1.4, Full Frame, 60 mm, 1.5 mm, no
+stir, 30×, 4 mm drops at Random, no Auto Drop, Clock Sync Off, Exposure 0.5 =
+0 stops; the source's Daylight D65; the Over's Light Coupling 0.5 and Seed From
+Clip on), and changes a few: Petri Dish Waves a Petri dish; Spiral Waves
+Excitability 0.7 (f 2.64), Auto Drop 0.02 (about 1.1 a chemical minute), 6 mm
+drops, 60×; Stirred Beaker a stirred (Stir 1) 3 mm Petri dish; Iodine Clock on
+the Beat Batch, 3 mm, Clock Sync Beat; Blue Bottle on the Bar Batch, 7 mm, 100×,
+Clock Sync Bar; Turing Spots CDIMA in a 10 mm dish at 100×. The Over's: Waves
+over the Clip the base; Spirals over the Clip as Spiral Waves (Random, not
+Brightest: Brightest only suits footage with a moving highlight); Light-Bent
+Waves Ru(bpy)₃ with Light Coupling 0.010 (0.05 or more freezes the dish on a
+mid-grey clip); Turing Filter CDIMA as Turing Spots; Iodine Flash and Blue Bottle
+Tint as their source versions. Expected looks, from the fix session's harness
+renders:
+Petri Dish Waves targets from about 30 s, Spiral Waves spirals within 30 s, the
+stirred beaker flashing every 3.4 s; Turing Spots forms finer spots at Detail
+512, which the presets leave to the user.
+
+- **There is no Preset control, so every preset is Arena-only and
+  `presets/arena.json` is written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake`
+  (`arena_presets_embed(honeydew_core … HD01)`) compiles that in, so commit both:
+  the build needs nothing but CMake. verify.sh's "Arena presets" step runs the
+  kit's `build . --check` and fails if the XML is stale; it is skipped loudly
+  when the kit is missing (`ARENA_PRESETS_KIT` overrides the path).
+- **One ledger for two plugins.** The XML is embedded into `honeydew_core`, the
+  OBJECT library both bundles link, so each bundle carries all twelve; the
+  ledger is keyed `HD01`, so whichever plugin Arena constructs first writes them
+  and the other finds the ledger current.
+- **Choices are written by option NAME** ("Belousov-Zhabotinsky", "Ru(bpy)3",
+  "Petri Dish", "Beat"), looked up in `presets/arena-schema.json`'s stored
+  values, never by position. Sliders are the host's 0..1 (Controls.cpp's
+  `ParamFrom*` turn units into them).
+- **`keep` (no preset touches them):** Seed (the dish's identity), Audio, Audio
+  Drops, Audio Shakes, Detail (the GPU cost); the Over also Mix and Arena's
+  Opacity. Reset, Drop, Break Wave and Shake are events and never carried, nor is
+  the About block.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the
+  control list into `presets/arena-schema.json` (redo it when a control
+  changes); `check` and `shots` need Arena restarted on the new build, because
+  it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only
+  inside Arena or Avenue. It replaces only a preset it wrote and the user hasn't
+  edited, and never deletes one, so a renamed or dropped preset stays on users'
+  disks: keep the names stable. `STOATWORKS_ARENA_PRESETS=off` stops it.
+  `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by
+  the kit's `sync.sh`: fix the master, never here.
+- In Arena 7.29 on macOS all twelve were listed, recalled exactly and drawn as
+  stills, never watched moving.
+
 ## Shape of the code
 
 - `source/Controls.*` — the parameter ids, names, host order (About last; the
@@ -665,6 +869,16 @@ video's caption says so.
   substep plan, the passes, the test hooks (`Perturb`, `DoseForTest`,
   `SetSubstepScaleForTest`, `State`/`Load`).
 - `source/BrEngine.*` — Briggs–Rauscher on the CPU.
+- `source/GLState.h` — `ScopedGLState`: the host's GL state saved on entry to
+  InitGL, ProcessOpenGL and DeInitGL and put back on every return (0.1.2 added the
+  program, units 0-3, the read and draw framebuffers, the pixel buffers and
+  alignments, and the InitGL / DeInitGL guards).
+- `source/Diag.*` — the log file; the folder by mkdir(2), made from InitGL (or
+  from the preset installer's logger inside Resolume).
+- `source/ArenaPresets.*`, `cmake/ArenaPresets.cmake` — the fleet kit's preset
+  installer, vendored; `presets/arena.json` (hand-written), `presets/arena/**.xml`
+  (built from it, committed, compiled in), `presets/arena-schema.json` (harvested
+  from Arena).
 - `source/SourcePlugin.cpp`, `EffectPlugin.cpp` — the two registrations.
 - `tools/hdtest/main.cpp` — the harness: the rig, the colour classifier, the
   references, every check, the negative controls, the bench, and the fleet's
@@ -680,13 +894,47 @@ set on the software renderer at 320x180; both bundles universal; oxbow probe
 reads `SW Honeydew` / `HD01` / source and `SW Honeydew Over` / `HD02` /
 effect; oxbow selftest renders 120 frames through each; the 31 controls over
 both plugins (56 parameters) all move the picture; 23 negative controls
-detected; 5 mutants caught. 0.1.1 (the Excitability control, the fresh kick)
+detected (25 from 0.1.2, below); 5 mutants caught. 0.1.1 (the Excitability control, the fresh kick)
 was verified the same way, with `--excitable` and `--freshstir` added, and the
 demo rebuilt.
 
+### Added for v0.1.2 (2026-11-29, same machine)
+
+`tools/verify.sh` all green against a fresh universal build, its oxbow step and
+its "Arena presets" step included.
+
+- **Repeats.** Four scenarios drawn three times an instant give the pictures,
+  state, doses (14, 3), onsets and drops (17) of drawing once, both rasters;
+  readbacks 480 and 960 where the sync reads, 0 elsewhere; a stopped clock
+  counts again after 8. The "Repeat draws" step's three renders agree byte for
+  byte (0.1.1: the clock's 57,600 pixels all differed, music 18,921), and
+  `--sync`, `--prime`, `--timebase` pass at `--repeat 3` (0.1.1: `--sync` failed
+  12 of 16).
+- **Follower.** 25 onsets once and three times an instant (0.1.1: 115).
+- **Alpha.** Seed, light and Brightest see coverage as light; on the software
+  renderer too.
+- **GL state.** InitGL, three frames and DeInitGL hand back every item; unpack
+  alignment 8 moves no pixel (0.1.1: 4.3e-3 on the Over).
+- **Diag.** Constructors 7-27 µs, no folder; the quoted folder is made.
+- **Bench** (medians, ms, 720p / 1080p / 4K): SW Honeydew BZ 256 0.60 / 0.59 /
+  0.99; Over BZ 256 0.58 / 0.76 / 1.39; Briggs-Rauscher 0.89 / 1.20 / 1.75; Blue
+  Bottle 0.41 / 0.42 / 0.79; BZ 1024 1.44 / 1.50 / 1.97. "Returns in" about
+  0.1 ms (0.1.1: 0.6-1.3), Briggs-Rauscher about 0.7.
+- **Negative controls.** All 25 detected. **Mutants** 5 of 5. **Sweep** 56
+  parameters, 0 dead, 0 barely alive.
+- **In Arena 7.29 on macOS**, through its REST API, the first time either plugin
+  was in Resolume on macOS: both harvested into `presets/arena-schema.json`
+  (`arena_presets.py harvest`), all twelve presets listed and each recalled exactly
+  (`arena_presets.py check`), and each drawn there as a still, the Over's on a
+  test picture (`arena_presets.py shots`). Never watched moving, never in Arena's
+  own window, never in a show.
+
 Assumed, or not done:
 
-- **Never loaded into Resolume on macOS.** Unknown there: the clock unit,
+- **In Resolume on macOS, only driven through REST** (0.1.2, above). The repeat
+  guard, Clock Sync's dose, the follower, `ScopedGLState` and the alpha fix are
+  proven by the harness against what Arena does (draws at one time, a host's own
+  GL state), not watched in Arena. Unknown there: the clock unit,
   `SetBeatInfo`'s bar phase, the FFT bins, whether events arrive as 1 then 0.
 - **Windows, in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, no sound
   device, 2026-10-04): MSVC compiled it first time (ci.yml on the first push,
@@ -711,6 +959,12 @@ Assumed, or not done:
   among them), none dead; the single-grab noise floor rose from 9.6 to 48 levels,
   because the fresh dish now starts coherently and the whole field changes. Over:
   15 live, 8 inconclusive, none dead.
+- **Windows for 0.1.2**: WINDOWS_PENDING.
+- **Known, not fixed (0.1.2)**: `BrEngine` starts its worker threads every frame
+  (Briggs-Rauscher only; the host's thread waits 0.70 ms); the Over's Exposure
+  above 0 can push colour above alpha on half-transparent edges; the Over's clip
+  coordinates are not scaled when
+  the host texture is padded (`HardwareWidth != Width`).
 - **The chemistry is the cited models at the cited constants**, and eleven of
   the twenty spectral peaks and a number of rate and diffusion constants are
   STAND-INS, each marked in CHEMISTRY.md. The plugin is verified against

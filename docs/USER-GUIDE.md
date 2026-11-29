@@ -16,9 +16,10 @@ blue-black of starch–iodine and the purple of permanganate all fall out of the
 by the offline harness rather than captured from Resolume: a 60 mm wide ferroin BZ layer in
 Flow, pacemakers firing target waves that annihilate where they meet.*
 
-> **Before you rely on this:** it's at **v0.1.1**, and still early days. (0.1.1 adds the
-> Excitability control, so Break Wave's spirals are reachable, and a fresh dish stirred hard
-> gets going on its own; a 0.1.0 composition looks the same.) The chemistry is measured rather
+> **Before you rely on this:** it's at **v0.1.2**, and still early days. (0.1.2 adds twelve
+> presets to Resolume's own preset menu, makes Clock Sync and the audio controls work as they
+> should under Resolume, and fixes the Over on keyed clips; see "What changed in 0.1.2" below.
+> 0.1.1 added the Excitability control, so Break Wave's spirals are reachable.) The chemistry is measured rather
 > than asserted, by a harness that drives the real plugin classes headlessly at two rasters
 > and holds the plugin to its own literature. A stirred ferroin dish's period, read from the
 > pixels, is 101.19 s against 100.97 s from the three-variable Oregonator integrated in double
@@ -31,22 +32,26 @@ Flow, pacemakers firing target waves that annihilate where they meet.*
 > from the De Kepper–Epstein mechanism. The Turing pattern's wavelength, read off the state, is
 > 0.122 mm against the Lengyel–Epstein model's 0.1205. Every pixel of a uniform dish is within
 > 2×10⁻⁷ of a double-precision Beer–Lambert integral through the CIE 1931 observer.
-> Twenty-three deliberately wrong models are each shown to fail their check, one-character
+> Twenty-five deliberately wrong models are each shown to fail their check, one-character
 > mutations of the shipped shaders are caught, and all 56 parameters over both plugins are
-> shown to change the picture. Eleven of the twenty absorption spectra and some rate constants
-> are stand-ins, each named in the chemistry notes. **The chemoconvection cells of a still
-> blue-bottle layer aren't built**, and Briggs–Rauscher is stirred only.
-> It's **never been loaded into Resolume on macOS**: the one host it's run in there is the
-> fleet's own test host, `oxbow`, for 120 frames each.
-> On Windows both plugins have been loaded. A build of this source loads, registers and renders
-> in Resolume Arena 7.27.1 on software rendering (win-lab, Mesa llvmpipe, no GPU, no sound
-> device), with every control matching what the plugins declare (33 and 36 host controls in
-> 0.1.1) and Arena's log clean, in the fleet's Arena gate: 15 of 15 checks, the audio rows
-> skipped, for 0.1.0 and again for 0.1.1. The dish's waves move every frame, so no two grabs of
-> the picture are alike, and the gate could only confirm some controls one at a time: in 0.1.1,
-> 10 of the source's and 15 of the effect's, with the rest inconclusive (none dead). The
-> harness's own sweep (all 56 parameters move the picture) covers the rest. Software rendering
-> says nothing about a GPU or about speed.
+> shown to change the picture. Every frame drawn three times at one instant, as Resolume draws
+> it, gives the picture, the doses and the drops of drawing it once. Eleven of the twenty
+> absorption spectra and some rate constants are stand-ins, each named in the chemistry notes.
+> **The chemoconvection cells of a still blue-bottle layer aren't built**, and Briggs–Rauscher
+> is stirred only.
+> On macOS, Resolume has only driven v0.1.2 through Arena's REST API: both plugins load in
+> Resolume Arena 7.29, their controls were read back, and their twelve presets are listed, each
+> recalls exactly, and each was drawn there as a still. Nobody has watched it moving in Arena's
+> window or used it in a show. The fleet's own test host, `oxbow`, has run each for 120 frames.
+> On Windows both plugins have been loaded. A build of v0.1.0, and again of v0.1.1, loads,
+> registers and renders in Resolume Arena 7.27.1 on software rendering (win-lab, Mesa llvmpipe,
+> no GPU, no sound device), with every control matching what the plugins declare (33 and 36
+> host controls in 0.1.1) and Arena's log clean, in the fleet's Arena gate: 15 of 15 checks, the
+> audio rows skipped. The dish's waves move every frame, so no two grabs of the picture are
+> alike, and the gate could only confirm some controls one at a time: in 0.1.1, 10 of the
+> source's and 15 of the effect's, with the rest inconclusive (none dead). The harness's own
+> sweep (all 56 parameters move the picture) covers the rest. Software rendering says nothing
+> about a GPU or about speed. v0.1.2 on Windows: WINDOWS_PENDING.
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -117,8 +122,12 @@ beaker, and the Over filters your clip the way a real dish on a real lightbox wo
    Sync** to *Bar* and the snaps land on the bar.
 5. Change **Reaction** to *Traffic Light* or *Blue Bottle*, and press **Shake** on the beat.
 6. For your own footage: put **SW Honeydew Over** on a clip. The clip is the lightbox under the
-   dish; with **Catalyst** *Ru(bpy)3* and **Light Coupling** up, the bright parts of the clip
-   stop the waves.
+   dish; with **Catalyst** *Ru(bpy)3* and **Light Coupling** a little above 0 (about 0.01 to
+   0.03), the bright parts of the clip stop the waves. From 0.05 up (the default is 0.5) even a
+   mid-grey clip stops them everywhere.
+
+Or start from a preset: Resolume's own preset menu, at the top of each plugin's panel, has six
+for each (see "Presets in Resolume's preset menu").
 
 ---
 
@@ -223,7 +232,7 @@ layer is excitable: quiet and red until a Drop
 starts a wave, and a Break Wave winds spirals. The default is the 0.1.0 dish. It's live: turn
 it up on an oscillating dish and the oscillation stops after its next cycle.
 
-**Seed** (1 to 9999, default 1). Which pacemakers (BZ) and which random drop positions. The
+**Seed** (0 to 9999, default 1). Which pacemakers (BZ) and which random drop positions. The
 same Seed always gives the same dish.
 
 ## The Recipe group
@@ -290,12 +299,15 @@ firing overruns the ends. BZ only.
 **Shake** (a button). Shakes the dish: a burst of stirring, and air into the dye family. The
 traffic light, the blue bottle and the valentine go back to their oxidised colour.
 
-**Auto Drop** (off; 1 to 60 a minute, default off). The reaction's own Drop, by itself (in the
-dye family that is a drop of air-saturated water, not a Shake).
+**Auto Drop** (off; 1 to 60 a chemical minute, default off). The reaction's own Drop, by itself
+(in the dye family that is a drop of air-saturated water, not a Shake). It counts chemical time,
+so Time-lapse speeds it up: at the default 30× the bottom of the slider is a drop every 2 seconds
+of real time.
 
 **Audio** (Resolume's FFT input). **Audio Drops** and **Audio Shakes** (off by default): a drop or
 a shake on every onset in the sound. The first frame after a clip trigger fires nothing, even if
-the music is already loud.
+the music is already loud. Before 0.1.2 they fired about four times too often in Resolume (see
+"What changed in 0.1.2"); now it's one per onset.
 
 ## The Clock group
 
@@ -316,10 +328,13 @@ The Over only:
 **Light Coupling** (0 to 1, default 0.5). How much of the clip's brightness the photosensitive
 chemistries see: Ru(bpy)₃ BZ (light inhibits the waves) and CDIMA (light erases the pattern).
 At 0 the chemistry doesn't depend on the clip at all. Ferroin, cerium and the other reactions
-ignore it.
+ignore it. Under Ru(bpy)₃ the useful range is the very bottom of the slider, about 0 to 0.03:
+from 0.05 up, and so at the default 0.5, a mid-grey clip is already enough to stop the waves
+everywhere. The **Light-Bent Waves** preset uses 0.010.
 
 **Seed From Clip** (on by default). The bright parts of the clip excite the dish when it is
-seeded, so the first waves come from the picture.
+seeded (a change of Reaction, a Reset or a new Seed), so the first waves come from the picture.
+Turning it on part-way through does nothing until the next seeding.
 
 **Mix** (0 to 1, default 1). The dish's filtering against the clip. At 0 the clip is returned
 exactly, alpha and all.
@@ -340,6 +355,11 @@ pattern and the dark parts keep it, so a picture prints into the spots and strip
 Coupling** sets how strongly; **Seed From Clip** starts the first waves where the clip is
 bright; **Drop Position** *Brightest* drops where it is brightest.
 
+On a keyed clip, all three see a half-transparent edge at the brightness it really has. Resolume
+hands an effect its clip premultiplied (the colour already includes the coverage), and before
+0.1.2 they multiplied by the alpha again, so a soft edge counted for much less light than it
+gives. Opaque clips look exactly as they did. The Over keeps the clip's alpha.
+
 ---
 
 ## Clock Sync
@@ -359,6 +379,94 @@ transition land on the next beat or bar:
 After each transition the plugin waits a quarter of the beat or bar before sizing the next, so
 the transition is seen. Clock Sync does nothing to BZ, Briggs–Rauscher or CDIMA.
 
+**Before 0.1.2 Clock Sync never dosed in Resolume.** Resolume draws every frame more than once,
+and the plugin took a draw with no time in it to mean Clock Sync was off and threw its held dose
+away, so the iodine clock, the traffic light, the blue bottle and the valentine never got their
+dose. Now only setting **Clock Sync** to *Off* clears a dose, and the snaps and fades land on the
+beat or the bar. The harness checks it by drawing every frame three times, as Resolume does; it
+hasn't yet been watched against Arena's own tempo.
+
+While Clock Sync is on for a reaction it acts on, the plugin reads the dish's average back from
+the graphics card every frame, which is what it decides the dose from. With Clock Sync off, or on
+a reaction it ignores, it doesn't, and Resolume doesn't wait for it.
+
+---
+
+## What changed in 0.1.2
+
+Twelve presets in Resolume's own menu (next section), Clock Sync that doses in Resolume (above),
+the Over on keyed clips (under "SW Honeydew Over"), and these.
+
+Resolume draws each frame more than once, at the same moment, for its preview, its output and
+its thumbnails. From 0.1.2 only the first draw of a moment moves anything: the chemistry, the
+clock, the tempo, the audio, Clock Sync and the drops. The others draw the same dish again,
+which costs almost nothing, so the preview, the output and the thumbnails all show the same
+dish. A button pressed between two frames is noted and acted on at the next real one. Before,
+the extra draws broke Clock Sync (above), made **Audio Drops** and **Audio Shakes** fire about
+four times per onset, and read the dish back on every draw.
+
+Both plugins now give Resolume its drawing state back exactly as they found it when they load
+and unload, as well as on every frame. Loading used to leave the host's vertex array, array
+buffer and a texture unbound. The Over's colours also no longer depend on the host's pixel
+upload alignment: at an alignment of 8 its spectral tables were sheared.
+
+The log folder is made without starting a shell, so a quote in its path, such as an apostrophe
+in your home folder's name, no longer stops the log being written.
+
+---
+
+## Presets in Resolume's preset menu
+
+From 0.1.2, Resolume's own preset menu, the dropdown at the top of each plugin's panel, has six
+presets for **SW Honeydew** and six for **SW Honeydew Over**. Honeydew has no Preset control of
+its own, so all twelve are Arena-only. Each starts from the defaults (Ferroin, Flow, all four
+recipe sliders at 1×, Excitability f 1.4, Full Frame, a 60 mm dish 1.5 mm deep, no Stir,
+Time-lapse 30×, 4 mm drops at Random, no Auto Drop, Clock Sync Off, Exposure 0; on the source,
+Lightbox Daylight D65; on the Over, Light Coupling 0.5 and Seed From Clip on) and changes this.
+
+SW Honeydew, under Sources:
+
+- **Petri Dish Waves**: a round Petri dish on the lightbox. Target rings from about 30 seconds.
+- **Spiral Waves**: Excitability f 2.64 (excitable), Auto Drop on (about one drop a chemical
+  minute), 6 mm drops, Time-lapse 60×. Broken fronts curl into spirals within 30 seconds.
+- **Stirred Beaker**: a Petri dish 3 mm deep, stirred hard. The whole dish flashes blue about
+  every 3.4 seconds.
+- **Iodine Clock on the Beat**: the iodine clock in Batch, 3 mm deep, Clock Sync on the beat.
+- **Blue Bottle on the Bar**: the blue bottle in Batch, 7 mm deep, Time-lapse 100×, Clock Sync on
+  the bar.
+- **Turing Spots**: CDIMA Turing in a 10 mm dish at 100×. At Detail 512 the spots form finer;
+  the presets leave Detail to you.
+
+SW Honeydew Over, under Video Effects:
+
+- **Waves over the Clip**: the defaults: a ferroin BZ dish in Flow, filtering your clip.
+- **Spirals over the Clip**: Spiral Waves over your clip. The drops land at Random, because
+  Drop Position *Brightest* only suits footage with a moving highlight.
+- **Light-Bent Waves**: Ru(bpy)₃ with Light Coupling 0.010, so the clip's light holds the waves
+  back. At 0.05 or more the dish freezes on a mid-grey clip.
+- **Turing Filter**: CDIMA Turing in a 10 mm dish at 100×. The clip's light erases the pattern.
+- **Iodine Flash on the Beat** and **Blue Bottle Tint on the Bar**: their source versions, with
+  your clip as the lightbox.
+
+`presets/arena.json`, in the source, has the exact names and values; the groups above say what
+each value does. Worth knowing as you try them: Catalyst and Excitability act only on BZ; Light
+Coupling only on Ru(bpy)₃ BZ and CDIMA Turing; Clock Sync only on the iodine clock, the dye
+reactions and the chameleon; the blue bottle and the valentine need Batch to go colourless; a
+stirred dish keeps up only to about 30× at Detail 256; and Seed From Clip acts only when the dish
+is seeded.
+
+There's nothing to install. The first time Arena or Avenue loads either plugin, it writes them
+into `Documents/Resolume Arena/Presets/Sources/SW Honeydew/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Honeydew Over/` (Avenue's own folders in
+Avenue) before Resolume reads those folders, so they're there on the first launch. Loaded
+anywhere but Resolume, it writes nothing. They leave **Seed** (the dish's identity), **Audio**,
+**Audio Drops**, **Audio Shakes** and **Detail** (its cost on the graphics card) alone, and the
+Over's leave **Mix** and Arena's own Opacity alone too. **Reset**, **Drop**, **Break Wave** and
+**Shake** are buttons, so no preset presses them. Honeydew only replaces a preset it wrote and
+you haven't changed: edit one and yours stays, delete one and it stays gone. Delete a plugin's
+folder to get its presets back, or set the environment variable `STOATWORKS_ARENA_PRESETS=off`
+to stop it writing anything.
+
 ---
 
 ## Tips for live use
@@ -375,8 +483,9 @@ the transition is seen. Clock Sync does nothing to BZ, Briggs–Rauscher or CDIM
 - **Light Coupling wants a bright clip.** The dish is a filter, so waves running through a
   clip's black parts can't be seen at all, and the brightest parts are inhibited. In filming
   nothing showed on dark clips with bright shapes; on a bright clip, fading Light
-  Coupling from 0 up shows the light taking hold. For plain filtering (the dish tinting your
-  footage) any clip works; set Light Coupling to 0.
+  Coupling from 0 up shows the light taking hold. Under Ru(bpy)₃ the action is all in the
+  bottom few hundredths of the slider: by 0.05 a mid-grey clip stops every wave. For plain
+  filtering (the dish tinting your footage) any clip works; set Light Coupling to 0.
 - **Depth is saturation.** Thin layers (0.5 mm) are pale and fast to read; 7 mm is the beaker.
 - **The Petri Dish vessel shows the lightbox** round the dish: on the source that is a white (or
   LED) disc on black, which layers well with Add or Alpha.
@@ -387,10 +496,15 @@ the transition is seen. Clock Sync does nothing to BZ, Briggs–Rauscher or CDIM
 
 ## Performance
 
-At Detail 256, on an Apple M4 Max shared with other builds, the median frame is **0.68 ms at
-720p, 0.7–0.8 at 1080p and 1.1–1.3 at 4K** for SW Honeydew, and **0.68, 0.85 and 1.47 ms** for SW
-Honeydew Over; Briggs–Rauscher (on the CPU) 0.9–1.3 ms; the blue bottle 0.5–0.9 ms; BZ at Detail
-1024 1.5–2.0 ms. That is 3–12% of a 60 fps frame.
+At Detail 256, on an Apple M4 Max, the median frame in 0.1.2 is **0.60 ms at 720p, 0.59 at
+1080p and 0.99 at 4K** for SW Honeydew, and **0.58, 0.76 and 1.39 ms** for SW Honeydew Over;
+Briggs–Rauscher (on the CPU) 0.89, 1.20 and 1.75 ms; the blue bottle 0.41, 0.42 and 0.79 ms; BZ
+at Detail 1024 1.44, 1.50 and 1.97 ms. That is 2.5–12% of a 60 fps frame.
+
+Resolume's own thread waits about 0.1 ms a frame for the plugin to hand the frame back (0.6 to
+1.3 ms before 0.1.2, when the dish was read back from the graphics card every frame). The
+exception is Briggs–Rauscher, about 0.7 ms, because it starts its CPU worker threads every frame
+(see Known limits).
 
 ---
 
@@ -421,12 +535,23 @@ and colourless. Press Reset for a fresh blue dish.
 
 **Clock Sync isn't landing on the bar.** The reaction is one Clock Sync doesn't act on (BZ,
 Briggs–Rauscher, CDIMA), Resolume's tempo isn't reaching the plugin, or the recipe is so slow
-that no dose can land the next bar (the plugin then aims for a later one).
+that no dose can land the next bar (the plugin then aims for a later one). Before 0.1.2 Clock
+Sync never dosed in Resolume at all; if you're on 0.1.1 or earlier, update.
+
+**Audio Drops fire far too often.** Before 0.1.2 they fired about four times per onset in
+Resolume, because each extra draw of a frame applied a whole release to the onset detector.
+From 0.1.2 it's one per onset; if you still see more, it's a bug worth reporting, with the host
+and version.
+
+**The preview and the output show different dishes.** From 0.1.2 they shouldn't: only the
+first draw of a moment moves the chemistry, and the preview, the output and the thumbnails all
+show that dish. If you still see it, it's a bug worth reporting, with the host and version.
 
 **The Over shows my clip unchanged.** Indicator is at 0 (an empty dish), or Mix is at 0.
 
-**The Over's waves never start.** The clip is bright everywhere under Ru(bpy)₃: lower Light
-Coupling, or use Ferroin, which ignores the light.
+**The Over's waves never start.** Under Ru(bpy)₃ the clip's light is holding them down: at the
+default Light Coupling of 0.5 even a mid-grey clip does. Lower Light Coupling to about 0.01 to
+0.03, or use Ferroin, which ignores the light.
 
 **It's slow.** Detail 1024 with Time-lapse at 300× on a busy reaction: lower one of them. The
 log says when the plugin is dropping chemical time.
@@ -443,11 +568,13 @@ Windows  %LOCALAPPDATA%\honeydew\logs\honeydew.YYYY-MM-DD.log
 ```
 
 It records the GL vendor, renderer and version at load, which shader failed if one did, and
-when the chemistry could not keep up with Time-lapse.
+when the chemistry could not keep up with Time-lapse. Inside Resolume it also records what the
+first instance did with the bundled presets. From 0.1.2 the folder is made without a shell, so
+an apostrophe in your home folder's name no longer stops the log being written.
 
 ---
 
-## Not in 0.1.1
+## Not in 0.1.2
 
 - **Chemoconvection.** A still blue-bottle layer in a real dish forms convection cells
   (oxygen enters at the top, the oxidised layer is denser and sinks). The depth-resolved
@@ -458,7 +585,8 @@ when the chemistry could not keep up with Time-lapse.
   measured spectra; the blue species (hypomanganate) isn't modelled.
 - **Resorufin's fluorescence**, CO₂ bubbles in BZ, temperature, the settling of the
   chameleon's colloid.
-- **No OpenFX version, no presets.**
+- **No OpenFX version, and no Preset control**: the twelve presets are only in Resolume's own
+  menu.
 
 ## Known limits
 
@@ -479,10 +607,22 @@ when the chemistry could not keep up with Time-lapse.
   slower than Time-lapse says, counted and logged, never banked.
 - **Wave speed is 18% faster at 0.2 mm cells** (Detail 256 on a 60 mm dish) than at 0.1 mm:
   the front is thinner than a cell, and the reference does the same.
-- **Never loaded into Resolume on macOS.** Everything numeric was compiled, rendered and
-  measured offline against the real plugin classes in a headless GL context, plus an `oxbow`
-  load. No real audio has reached it in a host: the audio controls were checked with a
-  synthetic spectrum only.
+- **In Resolume, only driven through Arena's REST API.** On macOS, 0.1.2 loads in Arena 7.29 and
+  its twelve presets are listed, recalled exactly and drawn as stills; nobody has watched it
+  moving in Arena's window. The 0.1.2 fixes (Clock Sync, the audio controls, the repeated
+  draws) are proven by the harness drawing every frame as Resolume does, not in Resolume.
+  Everything numeric was compiled, rendered and measured offline against the real plugin
+  classes in a headless GL context, plus an `oxbow` load. No real audio has reached it in a
+  host: the audio controls were checked with a synthetic spectrum and synthetic music only.
+  0.1.2 on Windows: WINDOWS_PENDING.
+- **Briggs–Rauscher starts its CPU worker threads every frame**, so Resolume's thread waits
+  about 0.7 ms a frame on it. Known, not fixed yet.
+- **The Over's Exposure above 0 can push colour above alpha** on the half-transparent edge of a
+  keyed clip. Known, not fixed yet.
+- **The Over doesn't allow for a padded clip texture**: if a host hands it a texture bigger than
+  the picture, its clip coordinates aren't scaled to match. Known, not fixed yet.
+- **Under Ru(bpy)₃ only the bottom of the Light Coupling slider is useful** (about 0 to 0.03);
+  from 0.05 up a mid-grey clip stops the waves everywhere.
 - **Only ever run on an Apple M4 Max**, although the macOS build contains an Intel slice. On
   Windows, see the note at the top of this guide.
 
