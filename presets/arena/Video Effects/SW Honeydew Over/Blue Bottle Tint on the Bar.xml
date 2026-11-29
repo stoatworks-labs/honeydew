@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Blue Bottle Tint on the Bar" uniqueId="HD02" className="SW Honeydew Over">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Honeydew Over" type="DryWetEffect" uniqueTypeId="HD02" uniqueId="6306984557242" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Honeydew Over" type="FFGLEffect" uniqueTypeId="HD02" uniqueId="2750706265686" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamChoice name="Reaction" T="FLOAT" default="0" value="5" storeChoices="0"/>
+        <ParamChoice name="Catalyst" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamChoice name="Reactor" T="FLOAT" default="1" value="0" storeChoices="0"/>
+        <ParamRange name="Oxidant" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Acid or Base" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Reductant" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Indicator" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Vessel" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Dish Width" T="DOUBLE" default="0.5268025398254395" value="0.527">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Depth" T="DOUBLE" default="0.3832264244556427" value="0.75">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Stir" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Time-lapse" T="DOUBLE" default="0.5963056087493896" value="0.807">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Drop Size" T="DOUBLE" default="0.4627564251422882" value="0.463">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Drop Position" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Auto Drop" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Clock Sync" T="FLOAT" default="0" value="2" storeChoices="0"/>
+        <ParamRange name="Light Coupling" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Exposure" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Seed From Clip" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Excitability" T="DOUBLE" default="0.24271340668201447" value="0.243">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="HD02"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

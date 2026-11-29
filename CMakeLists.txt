@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Honeydew
-    VERSION 0.1.1
+    VERSION 0.1.2
     LANGUAGES CXX
 )
 
@@ -81,12 +81,21 @@ add_library(honeydew_core OBJECT
     source/BrEngine.cpp
     source/Honeydew.h
     source/Honeydew.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(honeydew_core PUBLIC source)
 target_link_libraries(honeydew_core PUBLIC ffgl::sdk)
 target_compile_definitions(honeydew_core PUBLIC HONEYDEW_VERSION="${PROJECT_VERSION}")
 set_target_properties(honeydew_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# HD01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(honeydew_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" HD01)
 find_package(Threads REQUIRED)
 target_link_libraries(honeydew_core PUBLIC Threads::Threads)
 

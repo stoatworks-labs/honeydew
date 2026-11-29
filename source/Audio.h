@@ -80,6 +80,14 @@ public:
 		priming = on;
 	}
 
+	/// The harness's negative control for the release: with this on, every
+	/// frame with a dt of 0 snaps every envelope, as the analyser did before
+	/// the fix (Audio.cpp's coefficient()).
+	void SetSnapOnStillForTest( bool on )
+	{
+		snapOnStill = on;
+	}
+
 private:
 	std::array< float, kBins > binLevel {};
 	std::array< float, kBins > binPrevious {};
@@ -98,6 +106,7 @@ private:
 	/// Update().
 	bool primed = false;
 	bool priming = true;
+	bool snapOnStill = false;
 
 	unsigned long long onsets = 0;
 };

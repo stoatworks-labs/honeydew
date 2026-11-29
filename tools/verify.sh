@@ -166,8 +166,9 @@ check_bundle "$BUILD/Honeydew Over.bundle" "Honeydew Over" "com.stoatworks.ffgl.
 step "Checks (this Mac's GPU, 1280x720 and 320x180)"
 #---------------------------------------------------------------------------
 # Every claim the README makes, in the order the README makes them.
-OFFLINE="names spectra transport timebase-law"
-CHECKS="beer over-check oregonator fieldnoyes spiral photo clock sync briggs traffic bluebottle chameleon turing stir units excitable freshstir timebase resize prime state"
+OFFLINE="names spectra transport timebase-law follower"
+# diag runs in a process of its own (the log is process-wide), as every check here does.
+CHECKS="beer over-check oregonator fieldnoyes spiral photo clock sync briggs traffic bluebottle chameleon turing stir units excitable freshstir timebase resize prime state repeats alpha diag"
 for check in $OFFLINE $CHECKS; do
 	if out=$( "$HDTEST" --$check 2>&1 ); then
 		printf '   ok   hdtest --%s: %s\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' ) checks"
@@ -178,13 +179,45 @@ for check in $OFFLINE $CHECKS; do
 done
 
 #---------------------------------------------------------------------------
+step "Repeat draws (Resolume draws each instant two or more times)"
+#---------------------------------------------------------------------------
+# Resolume draws every instant two or more times -- the preview, the output,
+# the thumbnails -- with SetTime restating the same time. `--repeat 3` draws
+# every frame of a render three times; the picture must be the one drawing it
+# once gives, byte for byte, where 0.1.1 differed: Clock Sync on the iodine
+# clock (a dt of 0 threw its held dose away, so it never dosed), the Over's
+# audio drops on music (a dt of 0 snapped the follower's floor to nothing:
+# four times the drops), and a stirred, light-coupled dish with auto drops.
+# Then the claims that hang on time, under the triple draw.
+pairs="$( mktemp -d )"
+render_pair() {
+	local name="$1"; shift
+	"$HDTEST" "$@" --size 320x180 --out "$pairs/once.png" >/dev/null || fail "$name: the render failed"
+	"$HDTEST" "$@" --size 320x180 --repeat 3 --out "$pairs/thrice.png" >/dev/null || fail "$name: the render at --repeat 3 failed"
+	cmp -s "$pairs/once.png" "$pairs/thrice.png" || fail "$name: drawn three times an instant, the picture differs from drawn once"
+	echo "ok   $name: once and three times an instant, byte for byte"
+}
+render_pair "Iodine Clock, Batch, Clock Sync Beat, 8 s" --frames 480 --set "Reaction=Iodine Clock" --set "Reactor=Batch" --set "Clock Sync=Beat"
+render_pair "Over, Audio Drops on music, 6 s" --over --music --frames 360 --set "Audio Drops=1"
+render_pair "Over, Ru(bpy)3, Stir 0.5, Light Coupling 1, Auto Drop, 5 s" --over --frames 300 --set "Catalyst=Ru(bpy)3" --set "Stir=0.5" --set "Light Coupling=1" --set "Auto Drop=0.5"
+rm -rf "$pairs"
+for check in sync prime timebase; do
+	if out=$( "$HDTEST" --$check --repeat 3 2>&1 ); then
+		printf '   ok   hdtest --%s --repeat 3: %s checks\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
+	else
+		printf '%s\n' "$out" | grep -E 'FAIL' | sed 's/^/      /'
+		fail "hdtest --$check --repeat 3"
+	fi
+done
+
+#---------------------------------------------------------------------------
 step "Software renderer (CI's, at 320x180)"
 #---------------------------------------------------------------------------
 # The same checks on Apple's software renderer, which is what a GPU-less CI
 # runner falls back to, and where a check that only holds on this GPU is
 # found before CI finds it. The long chemistry runs are minutes each there,
 # so the pass takes the cheap, state-reading set and says so.
-for check in beer over-check clock stir state resize prime; do
+for check in beer over-check clock stir state resize prime alpha; do
 	if out=$( HDTEST_RENDERER=software "$HDTEST" --$check --size 320x180 2>&1 ); then
 		printf '   ok   hdtest --%s (software): %s checks\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
 	else
@@ -193,7 +226,7 @@ for check in beer over-check clock stir state resize prime; do
 	fi
 done
 echo "   (oregonator, fieldnoyes, spiral, photo, sync, briggs, traffic, bluebottle, chameleon, turing, units and timebase run on the GPU only: minutes each in software;"
-echo "    over-check's cross-context comparison prints a skip there: that renderer gives two contexts different floats, AGENTS.md)"
+echo "    over-check's cross-context comparison prints a skip there, and repeats runs on the GPU only, for one reason: that renderer gives two contexts different floats, AGENTS.md)"
 
 #---------------------------------------------------------------------------
 step "Offline (what CI runs)"
@@ -290,6 +323,23 @@ set -e
 	|| fail "a closed stdout gave exit $s1 (source --pipe), $s2 (Over --pipe), $s3 (--film), not 1"
 echo "ok   | head -c 1: exit 1 from the source's --pipe, the Over's --pipe and --film, not SIGPIPE's 141"
 rm -f "$raw" "$cues" "$out" "$out2"
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# The XML compiled into both plugins (presets/arena/**.xml) must be what
+# presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
+
 
 #---------------------------------------------------------------------------
 step "Cost"

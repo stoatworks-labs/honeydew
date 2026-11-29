@@ -18,9 +18,26 @@ namespace honeydew
     returns -- a buffer that would not allocate, a shader that did not compile,
     a sample count of one -- and every one of them has to put the state back.
     Doing that by hand at each `return` is how one of them ends up missing it.
+
+    It guards InitGL and DeInitGL as well as ProcessOpenGL, and it restores
+    the host's own bindings rather than clearing them: the program, the 2-D
+    texture on every unit the plugin binds (0 to kUnits - 1), the draw and read
+    framebuffers, and the pixel pack and unpack state. Before that, every
+    `ffglex::Scoped*` helper and every pass's unbind put 0 back, so a frame
+    left units 0 to 3 empty and no program, whatever the host had bound; and
+    InitGL, which was not guarded at all, left the host's vertex array and
+    array buffer at 0 (the quad's scoped bindings) and the 2-D texture on the
+    host's active unit at 0 (filament's, wetplate's, toner's and fax's leak).
+    While the plugin draws, the active unit is 0, no pixel buffer is bound (a
+    glTexImage2D from a null pointer would otherwise read the host's unpack
+    buffer) and both alignments are 4 (the spectra table's rows are 164 bytes:
+    a host's 8 would shear it). `hdtest --state`.
 */
 struct SavedGLState
 {
+	/// The units the plugin binds: the total pass and the composite bind four.
+	static constexpr int kUnits = 4;
+
 	GLint viewport[ 4 ];
 	GLboolean blend;
 	GLint blendSrcRGB;
@@ -36,6 +53,12 @@ struct SavedGLState
 	GLint arrayBuffer;
 	GLint activeTexture;
 	GLboolean colourMask[ 4 ];
+	//Defaults a driver that answers none of these queries would leave.
+	GLint program              = 0;
+	GLint textures[ kUnits ]   = {};
+	GLint drawFramebuffer      = 0, readFramebuffer = 0;
+	GLint packBuffer           = 0, unpackBuffer = 0;
+	GLint packAlignment        = 4, unpackAlignment = 4;
 
 	void Capture()
 	{
@@ -65,6 +88,29 @@ struct SavedGLState
 		//The count pass turns colour writes off; a host that found them off
 		//would draw nothing after us.
 		glGetBooleanv( GL_COLOR_WRITEMASK, colourMask );
+		glGetIntegerv( GL_CURRENT_PROGRAM, &program );
+		for( int unit = 0; unit < kUnits; ++unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glGetIntegerv( GL_TEXTURE_BINDING_2D, &textures[ unit ] );
+		}
+		glActiveTexture( GL_TEXTURE0 );
+		glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer );
+		glGetIntegerv( GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer );
+		glGetIntegerv( GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer );
+		glGetIntegerv( GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer );
+		glGetIntegerv( GL_PACK_ALIGNMENT, &packAlignment );
+		glGetIntegerv( GL_UNPACK_ALIGNMENT, &unpackAlignment );
+	}
+
+	/// What the plugin draws with, whatever the host left.
+	static void Prepare()
+	{
+		glActiveTexture( GL_TEXTURE0 );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+		glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
+		glPixelStorei( GL_PACK_ALIGNMENT, 4 );
+		glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
 	}
 
 	void Restore() const
@@ -90,8 +136,20 @@ struct SavedGLState
 		//across plugin calls would otherwise find it gone.
 		glBindVertexArray( static_cast< GLuint >( vertexArray ) );
 		glBindBuffer( GL_ARRAY_BUFFER, static_cast< GLuint >( arrayBuffer ) );
-		glActiveTexture( static_cast< GLenum >( activeTexture ) );
 		glColorMask( colourMask[ 0 ], colourMask[ 1 ], colourMask[ 2 ], colourMask[ 3 ] );
+		glUseProgram( static_cast< GLuint >( program ) );
+		for( int unit = kUnits - 1; unit >= 0; --unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( textures[ unit ] ) );
+		}
+		glActiveTexture( static_cast< GLenum >( activeTexture ) );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, static_cast< GLuint >( drawFramebuffer ) );
+		glBindFramebuffer( GL_READ_FRAMEBUFFER, static_cast< GLuint >( readFramebuffer ) );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, static_cast< GLuint >( packBuffer ) );
+		glBindBuffer( GL_PIXEL_UNPACK_BUFFER, static_cast< GLuint >( unpackBuffer ) );
+		glPixelStorei( GL_PACK_ALIGNMENT, packAlignment );
+		glPixelStorei( GL_UNPACK_ALIGNMENT, unpackAlignment );
 	}
 };
 
@@ -103,6 +161,7 @@ struct ScopedGLState
 	ScopedGLState()
 	{
 		saved.Capture();
+		SavedGLState::Prepare();
 		glDisable( GL_DEPTH_TEST );
 		glDisable( GL_CULL_FACE );
 		glDisable( GL_SCISSOR_TEST );

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Petri Dish Waves" uniqueId="HD01" className="SW Honeydew">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <VideoSource storage="0" name="VideoSource" type="GeneratorVideoSource">
+    <RenderPass name="SW Honeydew" type="FFGLGenerator" uniqueTypeId="HD01" uniqueId="8020280323503" baseType="Generator">
+      <Params name="Params">
+        <ParamChoice name="Reaction" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamChoice name="Catalyst" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamChoice name="Reactor" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamRange name="Oxidant" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Acid or Base" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Reductant" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Indicator" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Vessel" T="FLOAT" default="0" value="1" storeChoices="0"/>
+        <ParamRange name="Dish Width" T="DOUBLE" default="0.5268025398254395" value="0.527">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Depth" T="DOUBLE" default="0.3832264244556427" value="0.383">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Stir" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Time-lapse" T="DOUBLE" default="0.5963056087493896" value="0.596">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Drop Size" T="DOUBLE" default="0.4627564251422882" value="0.463">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Drop Position" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Auto Drop" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Clock Sync" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamChoice name="Lightbox" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Exposure" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Excitability" T="DOUBLE" default="0.24271340668201447" value="0.243">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="HD01"/>
+    </RenderPass>
+  </VideoSource>
+</Preset>

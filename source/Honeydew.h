@@ -32,6 +32,15 @@ namespace honeydew
 class HoneydewPlugin : public CFFGLPlugin
 {
 public:
+	/// A draw whose host time moved by less than this (and not backwards) is a
+	/// repeat of the instant already drawn: Resolume draws each instant two or
+	/// more times (the preview, the output, the thumbnails) with SetTime
+	/// restating the same time. The fleet's guard.
+	static constexpr double kRepeatSeconds = 0.0005;
+	/// More repeats in a row than this is a host clock that has stopped, and
+	/// every call counts again (on a stopped clock that still steps nothing).
+	static constexpr int kMaxRepeats = 8;
+
 	explicit HoneydewPlugin( bool isEffect );
 	~HoneydewPlugin() override;
 
@@ -201,14 +210,33 @@ public:
 	{
 		return transport;
 	}
-	/// Mean of the dish's A and B, as read back after the last frame.
-	void MeanState( double a[ 4 ], double b[ 4 ] ) const
+	/// Mean of the dish's A and B after the last frame. The plugin reads the
+	/// means back only when Clock Sync needs them (a readback stalls the host's
+	/// GL pipeline); asked for otherwise, they are read back here.
+	void MeanState( double a[ 4 ], double b[ 4 ] )
 	{
+		if( !meanFresh && !brActive && totalA.IsValid() )
+			readMean();
 		for( int i = 0; i < 4; ++i )
 		{
 			a[ i ] = meanA[ i ];
 			b[ i ] = meanB[ i ];
 		}
+	}
+	/// Readbacks the plugin itself made (Clock Sync's), not the harness's.
+	unsigned long long ReadbacksForTest() const
+	{
+		return readbacks;
+	}
+	/// Draws that were repeats of an instant already drawn, and so stepped nothing.
+	unsigned long long RepeatDraws() const
+	{
+		return repeatDraws;
+	}
+	/// The negative control of --repeats: every draw steps, as before the guard.
+	void SetNoRepeatGuardForTest( bool on )
+	{
+		noRepeatGuard = on;
 	}
 	GLuint StateATextureID() const
 	{
@@ -316,6 +344,7 @@ private:
 	void colour( const FFGLTextureStruct* input );
 	void composite( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height );
 	void readMean();
+	bool isRepeat();
 	bool brightestCell( const FFGLTextureStruct* input, double& cx, double& cy );
 	void uploadBR();
 	uint32_t seedSalt() const;
@@ -378,7 +407,15 @@ private:
 	bool syncArmed      = true;
 	double chameleonDoseAt = -1.0;//host seconds
 	double meanA[ 4 ] = {}, meanB[ 4 ] = {};
-	bool meanValid = false;
+	bool meanValid = false;//read back this frame for Clock Sync
+	bool meanFresh = false;//meanA/meanB are this frame's (by the sync or the harness)
+	unsigned long long readbacks = 0;
+	//The repeat guard (kRepeatSeconds): the host time of the last draw that
+	//counted, and how many repeats of it have been drawn since.
+	double lastDrawHost = -1.0;
+	int repeatRun       = 0;
+	unsigned long long repeatDraws = 0;
+	bool noRepeatGuard  = false;
 	int lastWidth = 0, lastHeight = 0;
 	//The vessel this frame, in cells.
 	int vesselNow          = 0;

@@ -8,10 +8,19 @@ namespace honeydew::audio
 namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. Returns
-/// 1 -- snap straight to the target -- for a time constant of zero.
-float coefficient( float dt, float tau )
+/// 1 -- snap straight to the target -- for a time constant of zero, and on the
+/// very first frame (`snap`), which has nothing to filter from. Otherwise no
+/// time passed is no movement: 0 for a dt of 0. It used to snap on ANY dt of
+/// 0, and a host that draws an instant twice hands over a dt of 0 on every
+/// second draw, so each one applied a whole release -- the held kick dropped
+/// to nothing, the peak to the level, and the flux floor to the repeat's zero
+/// flux, after which every rise in the music cleared the floor (`hdtest
+/// --follower`, compander's bug).
+float coefficient( float dt, float tau, bool snap )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( dt <= 0.0f )
+		return snap ? 1.0f : 0.0f;
+	if( tau <= 1e-4f )
 		return 1.0f;
 
 	return 1.0f - std::exp( -dt / tau );
@@ -55,11 +64,13 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 {
 	const int n = std::clamp( count, 0, kBins );
 
-	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ) );
-	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ) );
-	const float peakFall = coefficient( dt, kPeakTau );
-	const float fluxFall = coefficient( dt, 1.0f );
-	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ) );
+	//Only the very first frame (or the first after a Reset) may snap.
+	const bool first     = !primed || snapOnStill;
+	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ), first );
+	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ), first );
+	const float peakFall = coefficient( dt, kPeakTau, first );
+	const float fluxFall = coefficient( dt, 1.0f, first );
+	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ), first );
 
 	float sum      = 0.0f;
 	float riseSum  = 0.0f;
@@ -131,7 +142,7 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 	const float fluxMargin = 2.5f - 2.35f * clamp01( settings.sensitivity );
 
 	fired      = false;
-	refractory = std::max( 0.0f, refractory - dt );
+	refractory = std::max( 0.0f, refractory - std::max( dt, 0.0f ) );
 
 	const float bar = std::max( kFluxFloor, fluxMean * ( 1.0f + fluxMargin ) );
 	if( refractory <= 0.0f && flux > bar )

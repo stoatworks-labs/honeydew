@@ -134,8 +134,11 @@ void main()
 	float bright = 0.0;
 	if( SeedFromClip == 1 )
 	{
+		//An effect's input is premultiplied: its colour is already the light
+		//the pixel gives, coverage included. Times alpha again, a half-covered
+		//edge gave a quarter of its light (hdtest --alpha).
 		vec4 t = texture( Clip, ( vec2( c ) + 0.5 ) / vec2( Grid ) );
-		bright = dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * t.a;
+		bright = dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 	}
 	if( Reaction == R_BZ )
 	{
@@ -419,7 +422,7 @@ void main()
 	if( HasClip == 1 && LightCoupling > 0.0 )
 	{
 		vec4 t = texture( Clip, p / vec2( Grid ) );
-		Light  = LightCoupling * dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * t.a;
+		Light  = LightCoupling * dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );//premultiplied: the light, coverage included
 	}
 	if( DoseOn == 1 )
 	{
@@ -860,7 +863,7 @@ void main()
 {
 	vec2 uv = gl_FragCoord.xy / ThumbSize;
 	vec4 t  = texture( Clip, uv );
-	FragColor = vec4( dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * t.a, 0.0, 0.0, 1.0 );
+	FragColor = vec4( dot( t.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 0.0, 1.0 );//premultiplied: the light, coverage included
 }
 `;
 

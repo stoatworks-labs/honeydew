@@ -7,6 +7,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace honeydew::diag
@@ -67,8 +69,13 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	//mkdir(2) for each level, never a shell: `std::system( "mkdir -p '...'" )`
+	//forked a shell from inside the host (milliseconds, from a process with
+	//dozens of threads) and a quote in the path broke its quoting, so no log
+	//folder and no log (`hdtest --diag`).
+	for( size_t at = 1; at <= path.size(); ++at )
+		if( at == path.size() || path[ at ] == '/' )
+			(void)::mkdir( path.substr( 0, at ).c_str(), 0755 );
 #endif
 }
 

@@ -1,0 +1,462 @@
+{
+  "SW Honeydew": {
+    "uid": "HD01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Reaction",
+        "type": "choice",
+        "options": [
+          "Belousov-Zhabotinsky",
+          "Briggs-Rauscher",
+          "Iodine Clock",
+          "CDIMA Turing",
+          "Traffic Light",
+          "Blue Bottle",
+          "Vanishing Valentine",
+          "Chemical Chameleon"
+        ],
+        "default": "Belousov-Zhabotinsky",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Catalyst",
+        "type": "choice",
+        "options": [
+          "Ferroin",
+          "Ru(bpy)3",
+          "Cerium"
+        ],
+        "default": "Ferroin",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Reactor",
+        "type": "choice",
+        "options": [
+          "Batch",
+          "Flow"
+        ],
+        "default": "Flow",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Seed",
+        "type": "kept"
+      },
+      {
+        "name": "Oxidant",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Acid or Base",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Reductant",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Indicator",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Vessel",
+        "type": "choice",
+        "options": [
+          "Full Frame",
+          "Petri Dish"
+        ],
+        "default": "Full Frame",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Dish Width",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5268025398254395
+      },
+      {
+        "name": "Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3832264244556427
+      },
+      {
+        "name": "Stir",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Time-lapse",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5963056087493896
+      },
+      {
+        "name": "Detail",
+        "type": "kept"
+      },
+      {
+        "name": "Drop Size",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4627564251422882
+      },
+      {
+        "name": "Drop Position",
+        "type": "choice",
+        "options": [
+          "Random",
+          "Centre"
+        ],
+        "default": "Random",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Auto Drop",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Drops",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Shakes",
+        "type": "kept"
+      },
+      {
+        "name": "Clock Sync",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Beat",
+          "Bar"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Lightbox",
+        "type": "choice",
+        "options": [
+          "Daylight D65",
+          "LED 5000K",
+          "Warm White"
+        ],
+        "default": "Daylight D65",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Exposure",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Excitability",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.24271340668201447
+      }
+    ]
+  },
+  "SW Honeydew Over": {
+    "uid": "HD02",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Reaction",
+        "type": "choice",
+        "options": [
+          "Belousov-Zhabotinsky",
+          "Briggs-Rauscher",
+          "Iodine Clock",
+          "CDIMA Turing",
+          "Traffic Light",
+          "Blue Bottle",
+          "Vanishing Valentine",
+          "Chemical Chameleon"
+        ],
+        "default": "Belousov-Zhabotinsky",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Catalyst",
+        "type": "choice",
+        "options": [
+          "Ferroin",
+          "Ru(bpy)3",
+          "Cerium"
+        ],
+        "default": "Ferroin",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Reactor",
+        "type": "choice",
+        "options": [
+          "Batch",
+          "Flow"
+        ],
+        "default": "Flow",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Seed",
+        "type": "kept"
+      },
+      {
+        "name": "Oxidant",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Acid or Base",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Reductant",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Indicator",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Vessel",
+        "type": "choice",
+        "options": [
+          "Full Frame",
+          "Petri Dish"
+        ],
+        "default": "Full Frame",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Dish Width",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5268025398254395
+      },
+      {
+        "name": "Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3832264244556427
+      },
+      {
+        "name": "Stir",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Time-lapse",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5963056087493896
+      },
+      {
+        "name": "Detail",
+        "type": "kept"
+      },
+      {
+        "name": "Drop Size",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4627564251422882
+      },
+      {
+        "name": "Drop Position",
+        "type": "choice",
+        "options": [
+          "Random",
+          "Centre",
+          "Brightest"
+        ],
+        "default": "Random",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Auto Drop",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Drops",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Shakes",
+        "type": "kept"
+      },
+      {
+        "name": "Clock Sync",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Beat",
+          "Bar"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Light Coupling",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Exposure",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Seed From Clip",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      },
+      {
+        "name": "Excitability",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.24271340668201447
+      }
+    ]
+  }
+}

@@ -305,6 +305,8 @@ def check_wasm():
         path = "source/" + name
         if name in ("SourcePlugin.cpp", "EffectPlugin.cpp"):
             continue  # the registrations: the page constructs the plugin itself
+        if name == "ArenaPresets.cpp":
+            continue  # Resolume's preset installer: demo/wasm/arena_presets_stub.cpp stands in
         if (name.endswith(".cpp") or name.endswith(".h")) and path not in hashed:
             print(f"FAIL  {path} is not an input of the .wasm (demo/tools/build-wasm.sh does not know it)")
             problems += 1

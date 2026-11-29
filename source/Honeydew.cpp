@@ -1,5 +1,7 @@
 #include "Honeydew.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Hash.h"
@@ -99,6 +101,18 @@ static_assert( PT_COUNT - PT_ABOUT_TEXT == stoatworks::about::kParamCount,
                "the About run no longer matches StoatworksAbout.h" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	honeydew::diag::init();
+	honeydew::diag::info( message );
+}
+} // namespace
+
 HoneydewPlugin::HoneydewPlugin( bool effect ) :
 	isEffect( effect ),
 	hostOrder( HostOrder( effect ) )
@@ -219,6 +233,10 @@ HoneydewPlugin::HoneydewPlugin( bool effect ) :
 		}
 		SetParamGroup( host, GroupOf( id ) );
 	}
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 HoneydewPlugin::~HoneydewPlugin() = default;
@@ -226,6 +244,10 @@ HoneydewPlugin::~HoneydewPlugin() = default;
 //---------------------------------------------------------------------------
 FFResult HoneydewPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The quad's scoped bindings, the textures bound to upload the tables and
+	//the shaders' compile would otherwise leave the host's vertex array, array
+	//buffer and active unit's texture at 0 (GLState.h).
+	ScopedGLState restore;
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer="
 	            + glStringOrUnknown( GL_RENDERER ) + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -576,7 +598,7 @@ void HoneydewPlugin::readMean()
 		meanA[ i ] = a[ i ];
 		meanB[ i ] = b[ i ];
 	}
-	meanValid = true;
+	meanFresh = true;
 }
 
 void HoneydewPlugin::relax( double alpha )
@@ -711,6 +733,29 @@ void HoneydewPlugin::uploadBR()
 }
 
 //---------------------------------------------------------------------------
+/// Whether this draw is a repeat of the instant last drawn (kRepeatSeconds).
+/// Measured on the host's own time, in its unit once the vote has settled it
+/// and as it comes until then: a repeat restates the time exactly, and a real
+/// frame moves it by far more than kRepeatSeconds in either unit. A repeat
+/// moves nothing here, so the clock's vote keeps the readings the instant's
+/// first draw left.
+bool HoneydewPlugin::isRepeat()
+{
+	bool repeat = false;
+	if( !noRepeatGuard && hostTime >= 0.0 && lastDrawHost >= 0.0 && stateA[ cur ].IsValid() && colour0.IsValid() )
+	{
+		const double moved = ( hostTime - lastDrawHost ) * ( clockScale > 0.0 ? clockScale : 1.0 );
+		if( moved >= 0.0 && moved < kRepeatSeconds )
+			repeat = ++repeatRun <= kMaxRepeats;
+		else
+			repeatRun = 0;
+	}
+	if( !repeat )
+		lastDrawHost = hostTime;
+	return repeat;
+}
+
+//---------------------------------------------------------------------------
 FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 {
 	if( pgl == nullptr )
@@ -733,62 +778,81 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	seededThisFrame = false;
 
 	//-------------------------------------------------------------------
+	// A repeat of the instant already drawn (Resolume's preview, output and
+	// thumbnails restate the same time): the dish as it stands, recomposited
+	// onto this draw's target. Nothing steps -- no clock, transport, audio,
+	// Clock Sync, drops or chemistry -- and the presses are only noted, for
+	// the next real frame. Before the guard every one of those ran again: the
+	// audio follower snapped its envelopes on a dt of 0, and Clock Sync took
+	// a dt of 0 for "off" and threw away its held dose, so under Resolume's
+	// double draw it never dosed at all (`hdtest --repeats`).
+	//-------------------------------------------------------------------
+	const bool repeat = isRepeat();
+	if( !repeat )
+		meanFresh = false;
+
+	//-------------------------------------------------------------------
 	// Time: the host's, as real elapsed seconds, frame to frame, in double.
 	//-------------------------------------------------------------------
-	UpdateClock();
-	if( settledJump )
-	{
-		clock.Reset();
-		lastNow     = -1.0;
-		settledJump = false;
-	}
 	double hostDt = 0.0;
-	if( floatClock )
+	if( !repeat )
 	{
-		//The wrong model: the elapsed time from the host's clock as a float.
-		if( lastNow >= 0.0 )
+		UpdateClock();
+		if( settledJump )
 		{
-			const double step = static_cast< double >( static_cast< float >( now ) - static_cast< float >( lastNow ) );
-			hostDt            = ( step >= 0.0 && step <= ChemicalClock::kMaxFrameSeconds ) ? step : 0.0;
+			clock.Reset();
+			lastNow     = -1.0;
+			settledJump = false;
 		}
-		lastNow = now;
+		if( floatClock )
+		{
+			//The wrong model: the elapsed time from the host's clock as a float.
+			if( lastNow >= 0.0 )
+			{
+				const double step = static_cast< double >( static_cast< float >( now ) - static_cast< float >( lastNow ) );
+				hostDt            = ( step >= 0.0 && step <= ChemicalClock::kMaxFrameSeconds ) ? step : 0.0;
+			}
+			lastNow = now;
+		}
+		else
+			hostDt = clock.Advance( now );
+		if( clock.TakeJump() )
+			analyser.Reset();
+		lastHostDt = hostDt;
+		transport.Advance( hostDt );
+		shakeAge += hostDt;
+
+		//-------------------------------------------------------------------
+		// Audio: an onset is a drop and/or a shake.
+		//-------------------------------------------------------------------
+		{
+			float bins[ audio::kBins ] = {};
+			int binCount               = 0;
+			if( const ParamInfo* info = FindParamInfo( static_cast< unsigned int >( idToHost[ PT_AUDIO ] ) ) )
+			{
+				binCount = static_cast< int >( std::min< size_t >( info->elements.size(), audio::kBins ) );
+				for( int i = 0; i < binCount; ++i )
+					bins[ i ] = info->elements[ static_cast< size_t >( i ) ].value;
+			}
+			audio::Settings settings;
+			analyser.SetPrimingForTest( !unprimed );
+			analyser.Update( bins, binCount, static_cast< float >( hostDt ), settings );
+			const bool wantDrops = params[ PT_AUDIO_DROPS ] > 0.5f, wantShakes = params[ PT_AUDIO_SHAKES ] > 0.5f;
+			if( analyser.Fired() && ( wantDrops || wantShakes ) )
+			{
+				++onsetsUsed;
+				if( wantDrops )
+					pendingDrops.push_back( { -1.0, -1.0, 0.0 } );//placed below
+				if( wantShakes )
+					shakePending = true;
+			}
+		}
 	}
-	else
-		hostDt = clock.Advance( now );
-	if( clock.TakeJump() )
-		analyser.Reset();
-	lastHostDt = hostDt;
-	transport.Advance( hostDt );
-	shakeAge += hostDt;
 
 	//-------------------------------------------------------------------
-	// Audio: an onset is a drop and/or a shake.
-	//-------------------------------------------------------------------
-	{
-		float bins[ audio::kBins ] = {};
-		int binCount               = 0;
-		if( const ParamInfo* info = FindParamInfo( static_cast< unsigned int >( idToHost[ PT_AUDIO ] ) ) )
-		{
-			binCount = static_cast< int >( std::min< size_t >( info->elements.size(), audio::kBins ) );
-			for( int i = 0; i < binCount; ++i )
-				bins[ i ] = info->elements[ static_cast< size_t >( i ) ].value;
-		}
-		audio::Settings settings;
-		analyser.SetPrimingForTest( !unprimed );
-		analyser.Update( bins, binCount, static_cast< float >( hostDt ), settings );
-		const bool wantDrops = params[ PT_AUDIO_DROPS ] > 0.5f, wantShakes = params[ PT_AUDIO_SHAKES ] > 0.5f;
-		if( analyser.Fired() && ( wantDrops || wantShakes ) )
-		{
-			++onsetsUsed;
-			if( wantDrops )
-				pendingDrops.push_back( { -1.0, -1.0, 0.0 } );//placed below
-			if( wantShakes )
-				shakePending = true;
-		}
-	}
-
-	//-------------------------------------------------------------------
-	// The buttons (a press is the rising edge), and what reseeds.
+	// The buttons (a press is the rising edge), and what reseeds. Noted on
+	// every draw, a repeat's too, so a press and release that fall between
+	// two real frames is not lost; what they ask for happens on a real frame.
 	//-------------------------------------------------------------------
 	const Reaction reaction = CurrentReaction();
 	{
@@ -821,6 +885,12 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		if( shakeDown && !shakeHeld )
 			shakePending = true;
 		shakeHeld = shakeDown;
+	}
+	if( repeat )
+	{
+		++repeatDraws;
+		composite( input, hostViewport, pgl->HostFBO, width, height );
+		return FF_SUCCESS;
 	}
 
 	//-------------------------------------------------------------------
@@ -1124,6 +1194,9 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	//Clock Sync: size (or time) the next dose so the change lands on the beat
 	//or bar. The clock and the dye family wait a quarter of the period in
 	//their changed state first (kSyncHold); the chameleon's dose is timed.
+	//A frame that passed no time (the clock's hand-over, a jump, a stopped
+	//clock) leaves the sync as it is: only Off clears a held dose. It used to
+	//clear it on any dt of 0, which a repeat draw always is.
 	if( sync != static_cast< int >( ClockSync::Off ) && meanValid && hostDt > 0.0 )
 	{
 		const bool bar      = sync == static_cast< int >( ClockSync::Bar );
@@ -1241,8 +1314,11 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 				syncArmed = true;
 		}
 	}
-	else
-		syncDoseAt = -1.0;
+	else if( sync == static_cast< int >( ClockSync::Off ) )
+	{
+		syncDoseAt      = -1.0;
+		chameleonDoseAt = -1.0;
+	}
 
 	//-------------------------------------------------------------------
 	// The chemistry.
@@ -1295,7 +1371,17 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 			relax( 1.0 - std::exp( -relaxRate * covered ) );
 			reduceMean();
 		}
-		readMean();
+		//The means come back to the CPU only for the sync that reads them: a
+		//readback waits for the GPU to finish everything queued before it,
+		//the host's work included, every frame.
+		const bool syncReads = sync != static_cast< int >( ClockSync::Off )
+		                       && ( reaction == Reaction::IodineClock || dyeFam || reaction == Reaction::Chameleon );
+		if( syncReads )
+		{
+			readMean();
+			++readbacks;
+		}
+		meanValid = syncReads;
 	}
 	chemTime += covered;
 	chemTimeTotal += covered;
@@ -1311,6 +1397,7 @@ FFResult HoneydewPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 //---------------------------------------------------------------------------
 FFResult HoneydewPlugin::DeInitGL()
 {
+	ScopedGLState restore;
 	for( FFGLShader* shader : { &seedShader, &stepShader, &advectShader, &relaxShader, &columnsShader, &totalShader, &colourShader, &compositeShader, &thumbShader } )
 		shader->FreeGLResources();
 	quad.Release();
@@ -1327,7 +1414,10 @@ FFResult HoneydewPlugin::DeInitGL()
 		glDeleteFramebuffers( 1, &mrtFBO );
 		mrtFBO = 0;
 	}
-	needSeed = true;
+	needSeed     = true;
+	lastDrawHost = -1.0;
+	repeatRun    = 0;
+	meanFresh = meanValid = false;
 	return FF_SUCCESS;
 }
 
