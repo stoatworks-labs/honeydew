@@ -7,7 +7,7 @@
 > Nobody has watched it in Arena's own window or used it in a show. The bundles are also read and
 > driven by [oxbow](https://github.com/stoatworks-labs/oxbow), a real FFGL host that isn't
 > Resolume. On Windows both plugins passed the fleet's Arena gate in Resolume Arena 7.27.1 on
-> software rendering, for v0.1.0 and v0.1.1; v0.1.2 on Windows: WINDOWS_PENDING. Everything else
+> software rendering, for v0.1.0 and v0.1.1; v0.1.2 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped). Everything else
 > is measured by an offline harness that drives the real plugin classes headlessly on a
 > synthetic clock, on this Mac's GPU at two rasters, and reads the chemistry back out of the
 > plugin's own state and pixels.
@@ -280,7 +280,7 @@ build is Developer ID-signed and notarised.
 
 ### In Resolume Arena, on Windows
 
-v0.1.2 on Windows: WINDOWS_PENDING.
+v0.1.2 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped).
 
 For v0.1.0 and v0.1.1 both plugins have been loaded on Windows. The DLLs release.yml built
 from the tagged tree load, register and render in Resolume Arena 7.27.1 on software rendering (win-lab, Mesa
@@ -371,7 +371,7 @@ What **isn't** verified yet:
   noise, and the targets grow from it as before.
 - **In Resolume on macOS, only driven through Arena's REST API** (v0.1.2: loaded, presets
   recalled, stills drawn), and on Windows only on software rendering with no sound device
-  (v0.1.1; v0.1.2 on Windows: WINDOWS_PENDING): the clock unit on macOS, the transport's bar
+  (v0.1.1; v0.1.2 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped)): the clock unit on macOS, the transport's bar
   phase, the FFT bins, real audio and Clock Sync landing on Arena's own beat haven't been
   watched in a host. The repeat-draw fixes are proven by the harness drawing every frame three
   times, as Resolume does, not in Arena's window.

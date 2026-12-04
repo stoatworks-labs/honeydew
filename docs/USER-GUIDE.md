@@ -51,7 +51,7 @@ Flow, pacemakers firing target waves that annihilate where they meet.*
 > alike, and the gate could only confirm some controls one at a time: in 0.1.1, 10 of the
 > source's and 15 of the effect's, with the rest inconclusive (none dead). The harness's own
 > sweep (all 56 parameters move the picture) covers the rest. Software rendering says nothing
-> about a GPU or about speed. v0.1.2 on Windows: WINDOWS_PENDING.
+> about a GPU or about speed. v0.1.2 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped).
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -614,7 +614,7 @@ an apostrophe in your home folder's name no longer stops the log being written.
   Everything numeric was compiled, rendered and measured offline against the real plugin
   classes in a headless GL context, plus an `oxbow` load. No real audio has reached it in a
   host: the audio controls were checked with a synthetic spectrum and synthetic music only.
-  0.1.2 on Windows: WINDOWS_PENDING.
+  0.1.2 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped).
 - **Briggs–Rauscher starts its CPU worker threads every frame**, so Resolume's thread waits
   about 0.7 ms a frame on it. Known, not fixed yet.
 - **The Over's Exposure above 0 can push colour above alpha** on the half-transparent edge of a

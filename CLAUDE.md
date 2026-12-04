@@ -208,7 +208,7 @@ tables or the sync logic; `docs/CHEMISTRY.md` is where every number comes from.
   (`arena_presets.py check`) and drawn as stills (`shots`); never watched in Arena's
   window or in a show. Plus oxbow probe and selftest. On Windows: the fleet's Arena
   gate, 15 of 15, for 0.1.0 and 0.1.1 (see AGENTS.md); v0.1.2 on Windows:
-  WINDOWS_PENDING. No OpenFX port. The user guide is `docs/USER-GUIDE.md`; the site
+  Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped). No OpenFX port. The user guide is `docs/USER-GUIDE.md`; the site
   page and `docs/USER-GUIDE.pdf` are built from it by the website's
   `scripts/build_guides.py honeydew`.
 - **Convection is not built**: the control is declared by neither plugin

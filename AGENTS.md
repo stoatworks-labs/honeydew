@@ -15,7 +15,7 @@ presets (below) and the fixes under "Resolume's habits, found for v0.1.2" in the
 traps. On macOS Resolume has only driven it through its REST API (Arena 7.29: both
 plugins harvested, the presets listed, recalled and drawn as stills), the first
 time either plugin had been in Resolume on macOS; v0.1.2 on Windows:
-WINDOWS_PENDING.
+Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped).
 
 ## The one idea
 
@@ -959,7 +959,7 @@ Assumed, or not done:
   among them), none dead; the single-grab noise floor rose from 9.6 to 48 levels,
   because the fresh dish now starts coherently and the whole field changes. Over:
   15 live, 8 inconclusive, none dead.
-- **Windows for 0.1.2**: WINDOWS_PENDING.
+- **Windows for 0.1.2**: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 12 presets exactly; the gate passed 15 checks and failed none (3 skipped).
 - **Known, not fixed (0.1.2)**: `BrEngine` starts its worker threads every frame
   (Briggs-Rauscher only; the host's thread waits 0.70 ms); the Over's Exposure
   above 0 can push colour above alpha on half-transparent edges; the Over's clip
