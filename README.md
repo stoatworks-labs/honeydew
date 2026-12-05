@@ -35,15 +35,15 @@ Resolume.</sub>
 
 ## Download
 
-**[v0.1.1](https://github.com/stoatworks-labs/honeydew/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.2](https://github.com/stoatworks-labs/honeydew/releases/tag/v0.1.2)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`honeydew-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/honeydew/releases/download/v0.1.1/honeydew-0.1.1-macos-universal.dmg) | 649 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`honeydew-macos-universal.zip`](https://github.com/stoatworks-labs/honeydew/releases/latest/download/honeydew-macos-universal.zip) | 576 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`honeydew-0.1.2-macos-universal.dmg`](https://github.com/stoatworks-labs/honeydew/releases/download/v0.1.2/honeydew-0.1.2-macos-universal.dmg) | 741 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`honeydew-macos-universal.zip`](https://github.com/stoatworks-labs/honeydew/releases/latest/download/honeydew-macos-universal.zip) | 652 KB |
 
 </details>
 
@@ -52,8 +52,8 @@ Resolume.</sub>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`honeydew-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/honeydew/releases/download/v0.1.1/honeydew-0.1.1-windows-x86_64-setup.exe) | 274 KB |
-| x64 · .zip archive | [`honeydew-windows-x86_64.zip`](https://github.com/stoatworks-labs/honeydew/releases/latest/download/honeydew-windows-x86_64.zip) | 318 KB |
+| x64 · .exe installer | [`honeydew-0.1.2-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/honeydew/releases/download/v0.1.2/honeydew-0.1.2-windows-x86_64-setup.exe) | 323 KB |
+| x64 · .zip archive | [`honeydew-windows-x86_64.zip`](https://github.com/stoatworks-labs/honeydew/releases/latest/download/honeydew-windows-x86_64.zip) | 370 KB |
 
 </details>
 
